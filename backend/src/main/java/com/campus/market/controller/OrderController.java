@@ -18,11 +18,23 @@ public class OrderController extends BaseController {
 
     @PostMapping("/{productId}")
     public RespBean<TradeOrder> create(@PathVariable Long productId) {
-        return RespBean.ok("下单成功", orderService.create(productId, currentUser().getId()));
+        return RespBean.ok("预定成功，等待线下交易确认", orderService.create(productId, currentUser()));
     }
 
     @GetMapping("/mine")
     public RespBean<List<TradeOrder>> mine() {
         return RespBean.ok("查询成功", orderService.mine(currentUser().getId()));
+    }
+
+    @PutMapping("/{id}/complete")
+    public RespBean<Void> complete(@PathVariable Long id) {
+        orderService.complete(id, currentUser().getId());
+        return RespBean.ok("交易已完成");
+    }
+
+    @PutMapping("/{id}/cancel")
+    public RespBean<Void> cancel(@PathVariable Long id, @RequestParam(required = false) String reason) {
+        orderService.cancel(id, currentUser().getId(), reason);
+        return RespBean.ok("订单已取消");
     }
 }

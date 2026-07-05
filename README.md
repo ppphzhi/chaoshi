@@ -18,6 +18,7 @@
 - 管理员下架违规商品、维护全部分类
 - 管理员查看月度成交订单、成交金额和热销商品统计图表
 - 前端提供分页、空状态、加载状态、弹窗详情、统一消息提示和响应式布局
+- 图片上传支持阿里云 OSS 私有 Bucket：数据库仅保存 `objectName`，前端通过后端接口获取 10 分钟临时签名 URL 后展示图片。
 
 ## 目录结构
 
@@ -64,6 +65,23 @@ mvn spring-boot:run
 ```text
 backend/src/main/resources/application.yml
 ```
+
+### 4. 配置阿里云 OSS
+
+复制 `backend/src/main/resources/application-local.example.yml` 为 `application-local.yml`，填入：
+
+- `endpoint`
+- `bucket-name`
+- `access-key-id`
+- `access-key-secret`
+
+然后使用本地配置启动：
+
+```bash
+mvn spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+没有配置 OSS 时，系统会自动使用本地 `uploads/` 目录作为开发环境兜底存储。
 
 ### 3. 启动前端
 

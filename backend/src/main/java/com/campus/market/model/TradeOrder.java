@@ -11,6 +11,7 @@ public class TradeOrder {
     private Long sellerId;
     private BigDecimal price;
     private String status;
+    private String cancelReason;
     private String productTitle;
     private String buyerName;
     private String sellerName;
@@ -70,6 +71,14 @@ public class TradeOrder {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getCancelReason() {
+        return cancelReason;
+    }
+
+    public void setCancelReason(String cancelReason) {
+        this.cancelReason = cancelReason;
     }
 
     public String getProductTitle() {

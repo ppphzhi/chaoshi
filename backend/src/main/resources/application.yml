@@ -1,12 +1,12 @@
 server:
-  port: 8080
+  port: 8088
 
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/campus_market?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
-    username: root
-    password: root
+    url: jdbc:mysql://localhost:3306/campus_market?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
   servlet:
     multipart:
       max-file-size: 10MB
@@ -17,6 +17,13 @@ mybatis:
     map-underscore-to-camel-case: true
 
 app:
-  jwt-secret: campus-second-hand-market-secret
-  jwt-expire-seconds: 86400
-  upload-dir: uploads
+  jwt-secret: ${JWT_SECRET:change-me-in-local-config}
+  jwt-expire-seconds: ${JWT_EXPIRE_SECONDS:86400}
+  upload-dir: ${UPLOAD_DIR:uploads}
+  oss:
+    enabled: false
+    endpoint: ${ALIYUN_OSS_ENDPOINT:}
+    bucket-name: ${ALIYUN_OSS_BUCKET:}
+    access-key-id: ${ALIYUN_OSS_ACCESS_KEY_ID:}
+    access-key-secret: ${ALIYUN_OSS_ACCESS_KEY_SECRET:}
+    signed-url-expire-seconds: 600

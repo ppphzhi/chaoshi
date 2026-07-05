@@ -3,31 +3,30 @@ package com.campus.market.controller;
 import com.campus.market.model.PageResult;
 import com.campus.market.model.Product;
 import com.campus.market.model.RespBean;
+import com.campus.market.model.ImageUploadResult;
+import com.campus.market.service.ImageStorageService;
 import com.campus.market.service.ProductService;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.List;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/products")
 public class ProductController extends BaseController {
     private final ProductService productService;
+    private final ImageStorageService imageStorageService;
 
-    @Value("${app.upload-dir}")
-    private String uploadDir;
-
-    public ProductController(ProductService productService) {
+    public ProductController(ProductService productService, ImageStorageService imageStorageService) {
         this.productService = productService;
+        this.imageStorageService = imageStorageService;
     }
 
     @GetMapping
-    public RespBean<PageResult<Product>> page(String keyword, Long categoryId, String status, Integer page, Integer size) {
-        return RespBean.ok("查询成功", productService.page(keyword, categoryId, status, page, size));
+    public RespBean<PageResult<Product>> page(String keyword, Long categoryId, String status, String auditStatus, String quality, BigDecimal minPrice, BigDecimal maxPrice, String sort, Integer page, Integer size) {
+        return RespBean.ok("查询成功", productService.page(keyword, categoryId, status, auditStatus, quality, minPrice, maxPrice, sort, page, size));
     }
 
     @GetMapping("/{id}")
@@ -42,14 +41,14 @@ public class ProductController extends BaseController {
 
     @PostMapping
     public RespBean<Product> create(@RequestBody Product product) {
-        return RespBean.ok("发布成功", productService.create(product, currentUser().getId()));
+        return RespBean.ok("发布成功，等待管理员审核", productService.create(product, currentUser()));
     }
 
     @PutMapping("/{id}")
     public RespBean<Void> update(@PathVariable Long id, @RequestBody Product product) {
         product.setId(id);
-        productService.update(product, currentUser().getId());
-        return RespBean.ok("修改成功");
+        productService.update(product, currentUser());
+        return RespBean.ok("修改成功，等待管理员重新审核");
     }
 
     @PutMapping("/{id}/status")
@@ -58,16 +57,14 @@ public class ProductController extends BaseController {
         return RespBean.ok("操作成功");
     }
 
+    @DeleteMapping("/{id}")
+    public RespBean<Void> delete(@PathVariable Long id) {
+        productService.delete(id, currentUser().getId());
+        return RespBean.ok("删除成功");
+    }
+
     @PostMapping("/upload")
-    public RespBean<String> upload(@RequestParam("file") MultipartFile file) throws IOException {
-        File dir = new File(uploadDir);
-        if (!dir.exists()) {
-            dir.mkdirs();
-        }
-        String original = file.getOriginalFilename() == null ? "" : file.getOriginalFilename();
-        String suffix = original.contains(".") ? original.substring(original.lastIndexOf(".")) : "";
-        String name = UUID.randomUUID().toString().replace("-", "") + suffix;
-        file.transferTo(new File(dir, name));
-        return RespBean.ok("上传成功", "/uploads/" + name);
+    public RespBean<ImageUploadResult> upload(@RequestParam("file") MultipartFile file, @RequestParam(required = false) Long goodsId) throws IOException {
+        return RespBean.ok("上传成功", imageStorageService.upload(file, currentUser(), "goods", goodsId, null));
     }
 }

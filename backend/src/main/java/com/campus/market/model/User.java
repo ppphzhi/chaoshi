@@ -8,6 +8,11 @@ public class User {
     private String password;
     private String nickname;
     private String phone;
+    private String realName;
+    private String campusNo;
+    private String avatar;
+    private String bio;
+    private String verifyStatus;
     private String role;
     private Boolean enabled;
     private LocalDateTime createTime;
@@ -50,6 +55,46 @@ public class User {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    public String getRealName() {
+        return realName;
+    }
+
+    public void setRealName(String realName) {
+        this.realName = realName;
+    }
+
+    public String getCampusNo() {
+        return campusNo;
+    }
+
+    public void setCampusNo(String campusNo) {
+        this.campusNo = campusNo;
+    }
+
+    public String getAvatar() {
+        return avatar;
+    }
+
+    public void setAvatar(String avatar) {
+        this.avatar = avatar;
+    }
+
+    public String getBio() {
+        return bio;
+    }
+
+    public void setBio(String bio) {
+        this.bio = bio;
+    }
+
+    public String getVerifyStatus() {
+        return verifyStatus;
+    }
+
+    public void setVerifyStatus(String verifyStatus) {
+        this.verifyStatus = verifyStatus;
     }
 
     public String getRole() {

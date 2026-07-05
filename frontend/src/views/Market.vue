@@ -15,13 +15,27 @@
         <div>
           <p class="eyebrow">Second-hand for campus</p>
           <h2 class="hero-title">把闲置物品放回流动里。</h2>
-          <p class="lead">按分类、关键词和分页浏览在售商品，点击查看详情后即可收藏或下单。</p>
+          <p class="lead">支持分类、关键词、价格、新旧程度和排序筛选，适配电脑端与手机端浏览。</p>
           <div class="search-panel">
             <input v-model.trim="query.keyword" placeholder="搜索商品名称或描述" @keyup.enter="search">
             <select v-model="query.categoryId">
               <option value="">全部分类</option>
               <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
             </select>
+            <select v-model="query.quality">
+              <option value="">全部成色</option>
+              <option>全新</option>
+              <option>九成新</option>
+              <option>八成新</option>
+              <option>七成新</option>
+            </select>
+            <select v-model="query.sort">
+              <option value="">最新发布</option>
+              <option value="priceAsc">价格升序</option>
+              <option value="priceDesc">价格降序</option>
+            </select>
+            <input v-model.number="query.minPrice" type="number" min="0" placeholder="最低价">
+            <input v-model.number="query.maxPrice" type="number" min="0" placeholder="最高价">
             <select v-model.number="query.size" @change="search">
               <option :value="8">每页 8 个</option>
               <option :value="12">每页 12 个</option>
@@ -46,7 +60,7 @@
             <img class="cover product-shadow" :src="image(item.imageUrl)" alt="">
             <div>
               <h3 class="card-title">{{ item.title }}</h3>
-              <p class="card-meta">{{ item.categoryName || '未分类' }} · {{ item.sellerName || '匿名卖家' }}</p>
+              <p class="card-meta">{{ item.categoryName || '未分类' }} · {{ item.quality || '成色未填' }} · {{ item.sellerName || '匿名卖家' }}</p>
               <p class="card-desc">{{ item.description || '卖家还没有填写商品描述。' }}</p>
             </div>
             <div class="card-bottom">
@@ -74,9 +88,12 @@
             <h2 class="section-title">{{ detail.title }}</h2>
             <p class="lead">￥{{ detail.price }}</p>
             <p class="body-copy">{{ detail.description || '暂无描述' }}</p>
+            <p class="card-meta">成色：{{ detail.quality || '-' }} · 原价：￥{{ detail.originalPrice || '-' }}</p>
+            <p class="card-meta">地点：{{ detail.tradePlace || '-' }} · 方式：{{ detail.tradeMethod || '线下当面交易' }}</p>
             <div class="cta-row">
-              <button class="btn" @click="buy(detail.id)">立即下单</button>
+              <button class="btn" @click="buy(detail.id)">预定商品</button>
               <button class="btn secondary" @click="fav(detail.id)">收藏</button>
+              <button class="btn secondary" @click="report(detail)">举报</button>
               <button class="link" @click="detail=null">关闭</button>
             </div>
           </div>
@@ -89,7 +106,7 @@
 </template>
 
 <script>
-import { addFavorite, createOrder, listCategories, listProducts, productDetail } from '../api'
+import { addFavorite, createOrder, createReport, listCategories, listProducts, productDetail, signImage } from '../api'
 
 export default {
   data () {
@@ -99,11 +116,17 @@ export default {
       total: 0,
       loading: false,
       detail: null,
+      signedImages: {},
       toast: { text: '', type: 'success' },
       query: {
         keyword: '',
         categoryId: '',
         status: 'ON_SALE',
+        auditStatus: 'APPROVED',
+        quality: '',
+        minPrice: '',
+        maxPrice: '',
+        sort: '',
         page: 1,
         size: 12
       }
@@ -129,10 +152,18 @@ export default {
     async load () {
       this.loading = true
       try {
-        const params = { ...this.query, categoryId: this.query.categoryId || undefined }
+        const params = {
+          ...this.query,
+          categoryId: this.query.categoryId || undefined,
+          quality: this.query.quality || undefined,
+          minPrice: this.query.minPrice || undefined,
+          maxPrice: this.query.maxPrice || undefined,
+          sort: this.query.sort || undefined
+        }
         const data = await listProducts(params)
         this.products = data.rows || []
         this.total = data.total || 0
+        this.products.forEach(item => this.ensureImage(item.imageUrl))
       } catch (e) {
         this.notice(e.message, 'error')
       } finally {
@@ -146,12 +177,25 @@ export default {
     async openDetail (item) {
       try {
         this.detail = await productDetail(item.id)
+        this.ensureImage(this.detail.imageUrl)
       } catch (e) {
         this.notice(e.message, 'error')
       }
     },
     image (url) {
-      return url ? `http://localhost:8080${url}` : 'https://dummyimage.com/700x700/f5f5f7/1d1d1f&text=Item'
+      if (!url) return 'https://dummyimage.com/700x700/f5f5f7/1d1d1f&text=Item'
+      if (url.startsWith('http')) return url
+      if (url.startsWith('/uploads/')) return `http://localhost:8080${url}`
+      return this.signedImages[url] || 'https://dummyimage.com/700x700/f5f5f7/1d1d1f&text=Loading'
+    },
+    async ensureImage (objectName) {
+      if (!objectName || objectName.startsWith('http') || objectName.startsWith('/uploads/') || this.signedImages[objectName]) return
+      try {
+        const url = await signImage(objectName)
+        this.$set(this.signedImages, objectName, url.startsWith('/') ? `http://localhost:8080${url}` : url)
+      } catch (e) {
+        this.$set(this.signedImages, objectName, 'https://dummyimage.com/700x700/f5f5f7/1d1d1f&text=Image')
+      }
     },
     async fav (id) {
       try {
@@ -164,9 +208,17 @@ export default {
     async buy (id) {
       try {
         await createOrder(id)
-        this.notice('下单成功，商品已售出')
+        this.notice('预定成功，请线下当面交易后确认完成')
         this.detail = null
         await this.load()
+      } catch (e) {
+        this.notice(e.message, 'error')
+      }
+    },
+    async report (item) {
+      try {
+        await createReport({ targetId: item.id, targetType: 'PRODUCT', type: '违规商品', content: '用户在商品详情页发起举报' })
+        this.notice('举报已提交')
       } catch (e) {
         this.notice(e.message, 'error')
       }

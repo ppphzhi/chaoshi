@@ -9,9 +9,16 @@ public class Product {
     private Long categoryId;
     private String title;
     private String description;
+    private String quality;
+    private BigDecimal originalPrice;
     private BigDecimal price;
     private String imageUrl;
+    private String imageUrls;
+    private String tradePlace;
+    private String tradeMethod;
     private String status;
+    private String auditStatus;
+    private String rejectReason;
     private String sellerName;
     private String categoryName;
     private LocalDateTime createTime;
@@ -57,6 +64,22 @@ public class Product {
         this.description = description;
     }
 
+    public String getQuality() {
+        return quality;
+    }
+
+    public void setQuality(String quality) {
+        this.quality = quality;
+    }
+
+    public BigDecimal getOriginalPrice() {
+        return originalPrice;
+    }
+
+    public void setOriginalPrice(BigDecimal originalPrice) {
+        this.originalPrice = originalPrice;
+    }
+
     public BigDecimal getPrice() {
         return price;
     }
@@ -73,12 +96,52 @@ public class Product {
         this.imageUrl = imageUrl;
     }
 
+    public String getImageUrls() {
+        return imageUrls;
+    }
+
+    public void setImageUrls(String imageUrls) {
+        this.imageUrls = imageUrls;
+    }
+
+    public String getTradePlace() {
+        return tradePlace;
+    }
+
+    public void setTradePlace(String tradePlace) {
+        this.tradePlace = tradePlace;
+    }
+
+    public String getTradeMethod() {
+        return tradeMethod;
+    }
+
+    public void setTradeMethod(String tradeMethod) {
+        this.tradeMethod = tradeMethod;
+    }
+
     public String getStatus() {
         return status;
     }
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getAuditStatus() {
+        return auditStatus;
+    }
+
+    public void setAuditStatus(String auditStatus) {
+        this.auditStatus = auditStatus;
+    }
+
+    public String getRejectReason() {
+        return rejectReason;
+    }
+
+    public void setRejectReason(String rejectReason) {
+        this.rejectReason = rejectReason;
     }
 
     public String getSellerName() {
