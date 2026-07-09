@@ -1,11 +1,13 @@
 package com.campus.market.controller;
 
-import com.campus.market.mapper.CategoryMapper;
+import com.campus.market.exception.BusinessException;
 import com.campus.market.mapper.AnnouncementMapper;
+import com.campus.market.mapper.CategoryMapper;
 import com.campus.market.mapper.OrderMapper;
 import com.campus.market.mapper.ReportMapper;
 import com.campus.market.model.Announcement;
 import com.campus.market.model.Category;
+import com.campus.market.model.Report;
 import com.campus.market.model.RespBean;
 import com.campus.market.model.StatItem;
 import com.campus.market.model.TradeOrder;
@@ -13,7 +15,18 @@ import com.campus.market.model.User;
 import com.campus.market.service.OrderService;
 import com.campus.market.service.ProductService;
 import com.campus.market.service.UserService;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.HashMap;
 import java.util.List;
@@ -21,6 +34,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/admin")
+@PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
 public class AdminController {
     private final ProductService productService;
     private final CategoryMapper categoryMapper;
@@ -60,7 +74,7 @@ public class AdminController {
     @PutMapping("/users/{id}/verify")
     public RespBean<Void> verifyUser(@PathVariable Long id, @RequestParam String verifyStatus) {
         userService.updateVerify(id, verifyStatus);
-        return RespBean.ok("实名审核已更新");
+        return RespBean.ok("实名认证审核已更新");
     }
 
     @PutMapping("/users/{id}/enabled")
@@ -82,20 +96,26 @@ public class AdminController {
 
     @PostMapping("/categories")
     public RespBean<Void> addCategory(@RequestBody Category category) {
-        categoryMapper.insert(category);
+        if (categoryMapper.insert(category) == 0) {
+            throw new BusinessException("新增分类失败");
+        }
         return RespBean.ok("新增成功");
     }
 
     @PutMapping("/categories/{id}")
     public RespBean<Void> updateCategory(@PathVariable Long id, @RequestBody Category category) {
         category.setId(id);
-        categoryMapper.update(category);
+        if (categoryMapper.update(category) == 0) {
+            throw new BusinessException("修改分类失败");
+        }
         return RespBean.ok("修改成功");
     }
 
     @DeleteMapping("/categories/{id}")
     public RespBean<Void> deleteCategory(@PathVariable Long id) {
-        categoryMapper.delete(id);
+        if (categoryMapper.delete(id) == 0) {
+            throw new BusinessException("分类不存在");
+        }
         return RespBean.ok("删除成功");
     }
 
@@ -110,7 +130,21 @@ public class AdminController {
     }
 
     @PutMapping("/reports/{id}")
+    @Transactional
     public RespBean<Void> handleReport(@PathVariable Long id, @RequestParam String status, @RequestParam(required = false) String result) {
+        if (!"DONE".equals(status)) {
+            throw new BusinessException("处理状态不合法");
+        }
+        if (!StringUtils.hasText(result)) {
+            throw new BusinessException("请填写处理结果");
+        }
+        Report report = reportMapper.findById(id);
+        if (report == null) {
+            throw new BusinessException("举报不存在");
+        }
+        if (result != null && result.contains("下架") && "PRODUCT".equalsIgnoreCase(report.getTargetType()) && report.getTargetId() != null) {
+            productService.adminChangeStatus(report.getTargetId(), "OFF_SALE");
+        }
         reportMapper.handle(id, status, result);
         return RespBean.ok("处理成功");
     }
@@ -122,20 +156,26 @@ public class AdminController {
 
     @PostMapping("/announcements")
     public RespBean<Void> addAnnouncement(@RequestBody Announcement announcement) {
-        announcementMapper.insert(announcement);
+        if (announcementMapper.insert(announcement) == 0) {
+            throw new BusinessException("发布公告失败");
+        }
         return RespBean.ok("发布成功");
     }
 
     @PutMapping("/announcements/{id}")
     public RespBean<Void> updateAnnouncement(@PathVariable Long id, @RequestBody Announcement announcement) {
         announcement.setId(id);
-        announcementMapper.update(announcement);
+        if (announcementMapper.update(announcement) == 0) {
+            throw new BusinessException("公告不存在");
+        }
         return RespBean.ok("保存成功");
     }
 
     @DeleteMapping("/announcements/{id}")
     public RespBean<Void> deleteAnnouncement(@PathVariable Long id) {
-        announcementMapper.delete(id);
+        if (announcementMapper.delete(id) == 0) {
+            throw new BusinessException("公告不存在");
+        }
         return RespBean.ok("删除成功");
     }
 

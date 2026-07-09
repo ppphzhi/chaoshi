@@ -52,6 +52,17 @@ create table product (
   constraint fk_product_category foreign key(category_id) references category(id)
 ) engine=InnoDB default charset=utf8mb4;
 
+create table home_showcase_slot (
+  id bigint primary key auto_increment,
+  slot_no int not null,
+  product_id bigint not null,
+  create_time datetime not null,
+  update_time datetime not null,
+  unique key uk_home_showcase_slot_no(slot_no),
+  unique key uk_home_showcase_product(product_id),
+  constraint fk_home_showcase_product foreign key(product_id) references product(id)
+) engine=InnoDB default charset=utf8mb4;
+
 create table favorite (
   id bigint primary key auto_increment,
   user_id bigint not null,
@@ -152,6 +163,11 @@ insert into product(user_id,category_id,title,description,quality,original_price
 (2,2,'九成新蓝牙耳机','宿舍自用，续航正常，配件齐全。','九成新',199.00,89.00,'','','图书馆门口','线下当面交易','ON_SALE','APPROVED',now(),now()),
 (2,1,'高等数学教材','无缺页，有少量笔记，适合期末复习。','八成新',45.00,18.00,'','','教学楼 A 区','线下当面交易','ON_SALE','APPROVED',now(),now()),
 (3,3,'折叠收纳箱','搬宿舍闲置，容量大。','七成新',59.00,25.00,'','','宿舍楼下','线下当面交易','ON_SALE','APPROVED',now(),now());
+
+insert into home_showcase_slot(slot_no,product_id,create_time,update_time) values
+(1,1,now(),now()),
+(2,2,now(),now()),
+(3,3,now(),now());
 
 insert into announcement(title,content,pinned,enabled,create_time) values
 ('校园二手交易规则','平台仅支持校园线下当面交易，请勿发布违禁物品、虚假商品或校外交易信息。',1,1,now());

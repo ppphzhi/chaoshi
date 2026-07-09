@@ -72,6 +72,26 @@ class ProductServiceTest {
     }
 
     @Test
+    void whiteBox_createRejectsBlankRequiredFieldsBeforeCallingMapper() {
+        User seller = user(7L, "APPROVED", "ROLE_USER");
+        Product product = new Product();
+        product.setCategoryId(null);
+        product.setTitle(" ");
+        product.setPrice(null);
+
+        assertThrows(BusinessException.class, () -> productService.create(product, seller));
+
+        verifyNoInteractions(productMapper);
+    }
+
+    @Test
+    void whiteBox_auditRejectsNullPassBeforeMapperCall() {
+        assertThrows(BusinessException.class, () -> productService.audit(9L, null, null));
+
+        verifyNoInteractions(productMapper);
+    }
+
+    @Test
     void whiteBox_pageNormalizesInvalidPaginationToFirstPage() {
         List<Product> rows = Collections.singletonList(product(1L, 2L));
         when(productMapper.count(null, null, null, null, null, null, null)).thenReturn(1L);
@@ -96,6 +116,34 @@ class ProductServiceTest {
     }
 
     @Test
+    void whiteBox_updateRejectsBlankRequiredFieldsBeforeCallingMapper() {
+        User seller = user(7L, "APPROVED", "ROLE_USER");
+        Product product = new Product();
+        product.setId(9L);
+        product.setCategoryId(null);
+        product.setTitle("");
+        product.setPrice(null);
+
+        assertThrows(BusinessException.class, () -> productService.update(product, seller));
+
+        verifyNoInteractions(productMapper);
+    }
+
+    @Test
+    void whiteBox_changeOwnerStatusRejectsUnknownStatus() {
+        assertThrows(BusinessException.class, () -> productService.changeOwnerStatus(9L, 7L, "PENDING"));
+
+        verifyNoInteractions(productMapper);
+    }
+
+    @Test
+    void whiteBox_adminChangeStatusRejectsUnknownStatus() {
+        assertThrows(BusinessException.class, () -> productService.adminChangeStatus(9L, "PENDING"));
+
+        verifyNoInteractions(productMapper);
+    }
+
+    @Test
     void whiteBox_auditMapsPassFlagToStoredStatuses() {
         productService.audit(9L, true, null);
         productService.audit(10L, false, "bad photos");
@@ -117,6 +165,7 @@ class ProductServiceTest {
         Product product = new Product();
         product.setId(id);
         product.setUserId(userId);
+        product.setCategoryId(1L);
         product.setTitle("Used book");
         product.setPrice(new BigDecimal("25.00"));
         return product;

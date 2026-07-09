@@ -1,7 +1,9 @@
 import axios from 'axios'
 
+export const API_ORIGIN = 'api'
+
 const request = axios.create({
-  baseURL: 'http://localhost:8088',
+  baseURL: 'api',
   timeout: 10000
 })
 

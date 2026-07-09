@@ -7,12 +7,16 @@
           <span>校园二手</span>
         </router-link>
         <button class="menu-btn" @click="menuOpen = !menuOpen" aria-label="切换菜单">☰</button>
-        <nav class="nav-links" :class="{ open: menuOpen }" @click="menuOpen=false">
-          <router-link to="/">商品市场</router-link>
-          <router-link to="/publish">发布商品</router-link>
-          <router-link to="/mine">我的交易</router-link>
-          <router-link v-if="user && user.role === 'ROLE_ADMIN'" to="/admin">后台管理</router-link>
-          <button @click.stop="logout">退出</button>
+        <nav class="nav-links" :class="{ open: menuOpen }" @click="menuOpen = false">
+          <router-link to="/">首页</router-link>
+          <router-link v-if="!user" to="/login">登录</router-link>
+          <router-link to="/market">商品市场</router-link>
+          <router-link v-if="user" to="/publish">发布商品</router-link>
+          <router-link v-if="user" to="/messages">消息中心</router-link>
+          <router-link v-if="user" to="/mine">我的交易</router-link>
+          <router-link v-if="user" to="/reviews">评价中心</router-link>
+          <router-link v-if="isAdmin" to="/admin">后台管理</router-link>
+          <button v-if="user" @click.stop="logout">退出</button>
         </nav>
       </div>
     </header>
@@ -26,26 +30,50 @@
 export default {
   data () {
     return {
-      menuOpen: false
+      menuOpen: false,
+      currentUser: null
     }
   },
   computed: {
     user () {
-      const raw = localStorage.getItem('user')
-      return raw ? JSON.parse(raw) : null
+      return this.currentUser
+    },
+    isAdmin () {
+      return this.user && (this.user.role === 'ROLE_ADMIN' || this.user.role === 'ROLE_SUPER_ADMIN')
     }
+  },
+  created () {
+    this.loadUser()
   },
   watch: {
     '$route.path' () {
       this.menuOpen = false
+      this.loadUser()
     }
   },
   methods: {
+    loadUser () {
+      const raw = localStorage.getItem('user')
+      if (!raw) {
+        this.currentUser = null
+        return
+      }
+      try {
+        this.currentUser = JSON.parse(raw)
+      } catch (error) {
+        localStorage.removeItem('user')
+        localStorage.removeItem('token')
+        this.currentUser = null
+      }
+    },
     logout () {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       this.menuOpen = false
-      this.$router.push('/login')
+      this.currentUser = null
+      if (this.$route.path !== '/') {
+        this.$router.push('/')
+      }
     }
   }
 }

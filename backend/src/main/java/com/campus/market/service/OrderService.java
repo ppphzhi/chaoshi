@@ -86,6 +86,17 @@ public class OrderService {
         return orderMapper.listMine(userId);
     }
 
+    public TradeOrder getForUser(Long orderId, Long userId) {
+        TradeOrder order = orderMapper.findById(orderId);
+        if (order == null) {
+            throw new BusinessException("订单不存在");
+        }
+        if (!userId.equals(order.getBuyerId()) && !userId.equals(order.getSellerId())) {
+            throw new BusinessException("无权查看该订单");
+        }
+        return order;
+    }
+
     public List<TradeOrder> all() {
         return orderMapper.listAll();
     }

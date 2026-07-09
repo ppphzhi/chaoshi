@@ -2,11 +2,14 @@ server:
   port: 8088
 
 spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/campus_market?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-    username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:}
+    username: ${DB_USERNAME:campus_market}
+    password: ${DB_PASSWORD:change-me-in-local-config}
   servlet:
     multipart:
       max-file-size: 10MB
@@ -19,11 +22,10 @@ mybatis:
 app:
   jwt-secret: ${JWT_SECRET:change-me-in-local-config}
   jwt-expire-seconds: ${JWT_EXPIRE_SECONDS:86400}
-  upload-dir: ${UPLOAD_DIR:uploads}
   oss:
-    enabled: false
-    endpoint: ${ALIYUN_OSS_ENDPOINT:}
-    bucket-name: ${ALIYUN_OSS_BUCKET:}
-    access-key-id: ${ALIYUN_OSS_ACCESS_KEY_ID:}
-    access-key-secret: ${ALIYUN_OSS_ACCESS_KEY_SECRET:}
+    enabled: ${ALIYUN_OSS_ENABLED:false}
+    endpoint: oss-cn-shenzhen.aliyuncs.com
+    bucket-name: ppp04
+    access-key-id: ${OSS_ACCESS_KEY_ID:change-me-in-local-config}
+    access-key-secret: ${OSS_ACCESS_KEY_SECRET:change-me-in-local-config}
     signed-url-expire-seconds: 600

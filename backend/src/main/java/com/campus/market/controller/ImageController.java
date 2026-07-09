@@ -3,14 +3,13 @@ package com.campus.market.controller;
 import com.campus.market.model.ImageUploadResult;
 import com.campus.market.model.RespBean;
 import com.campus.market.service.ImageStorageService;
-import org.springframework.core.io.FileSystemResource;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
-import javax.servlet.http.HttpServletResponse;
-import java.io.File;
 import java.io.IOException;
+import java.net.URI;
 import java.net.URL;
 
 @RestController
@@ -23,30 +22,22 @@ public class ImageController extends BaseController {
     }
 
     @PostMapping("/upload")
-    public RespBean<ImageUploadResult> upload(@RequestParam("file") MultipartFile file,
+    public RespBean<ImageUploadResult> upload(@RequestParam(value = "file", required = false) MultipartFile file,
                                               @RequestParam(defaultValue = "goods") String scene,
                                               @RequestParam(required = false) Long goodsId,
                                               @RequestParam(required = false) Long evaluateId) throws IOException {
-        return RespBean.ok("上传成功", imageStorageService.upload(file, currentUser(), scene, goodsId, evaluateId));
+        return RespBean.ok("涓婁紶鎴愬姛", imageStorageService.upload(file, currentUser(), scene, goodsId, evaluateId));
     }
 
     @GetMapping("/view")
-    public Object view(@RequestParam String objectName, HttpServletResponse response) throws IOException {
+    public ResponseEntity<Void> view(@RequestParam String objectName) throws IOException {
         URL signedUrl = imageStorageService.signedUrl(objectName);
-        if (signedUrl != null) {
-            response.sendRedirect(signedUrl.toString());
-            return null;
-        }
-        File file = imageStorageService.localFile(objectName);
-        return ResponseEntity.ok(new FileSystemResource(file));
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(signedUrl.toString())).build();
     }
 
     @GetMapping("/sign")
     public RespBean<String> sign(@RequestParam String objectName) {
         URL signedUrl = imageStorageService.signedUrl(objectName);
-        if (signedUrl != null) {
-            return RespBean.ok("生成成功", signedUrl.toString());
-        }
-        return RespBean.ok("生成成功", "/uploads/" + objectName);
+        return RespBean.ok("鐢熸垚鎴愬姛", signedUrl.toString());
     }
 }

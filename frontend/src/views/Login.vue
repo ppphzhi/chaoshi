@@ -1,30 +1,36 @@
 <template>
   <section class="login-page">
     <div class="login-hero">
-      <p class="eyebrow">Campus Market</p>
-      <h1 class="hero-title">让校园闲置，重新被看见。</h1>
-      <p class="lead">发布、收藏、下单和管理，保持轻量而清晰。</p>
+      <p class="eyebrow">校园闲置交易</p>
+      <h1 class="hero-title">在这里发布和寻找闲置商品</h1>
+      <p class="lead">注册后就能发布商品、收藏商品和管理订单，操作都在这里完成。</p>
       <div class="login-device">
         <div class="device-screen">
-          <span>二手教材</span>
-          <strong>￥18.00</strong>
+          <span>校园教材</span>
+          <strong>¥18.00</strong>
         </div>
       </div>
     </div>
 
     <div class="login-panel">
       <div class="login-tabs">
-        <button class="btn" :class="{ secondary: mode !== 'login' }" @click="mode='login'">登录</button>
-        <button class="btn" :class="{ secondary: mode !== 'register' }" @click="mode='register'">注册</button>
+        <button class="btn" :class="{ secondary: mode !== 'login' }" @click="mode = 'login'">登录</button>
+        <button class="btn" :class="{ secondary: mode !== 'register' }" @click="mode = 'register'">注册</button>
       </div>
       <form class="form" @submit.prevent="submit">
         <input v-model.trim="form.username" placeholder="用户名" required>
-        <input v-model="form.password" placeholder="密码" type="password" required>
-        <input v-if="mode==='register'" v-model.trim="form.nickname" placeholder="昵称" required>
-        <input v-if="mode==='register'" v-model.trim="form.phone" placeholder="手机号">
+        <div class="password-field">
+          <input v-model="form.password" placeholder="密码" :type="showPassword ? 'text' : 'password'" required>
+          <button class="toggle-btn" type="button" @click="showPassword = !showPassword">{{ showPassword ? '隐藏' : '显示' }}</button>
+        </div>
+        <div v-if="mode === 'register'" class="password-field">
+          <input v-model="form.confirmPassword" placeholder="确认密码" :type="showConfirmPassword ? 'text' : 'password'" required>
+          <button class="toggle-btn" type="button" @click="showConfirmPassword = !showConfirmPassword">{{ showConfirmPassword ? '隐藏' : '显示' }}</button>
+        </div>
+        <input v-if="mode === 'register'" v-model.trim="form.nickname" placeholder="昵称" required>
+        <input v-if="mode === 'register'" v-model.trim="form.phone" placeholder="手机号" type="tel" pattern="[0-9]{11}" required>
         <button class="btn" type="submit" :disabled="loading">{{ loading ? '处理中...' : submitText }}</button>
       </form>
-      <p class="hint">测试账号：admin / 123456，alice / 123456</p>
       <p v-if="error" class="error">{{ error }}</p>
     </div>
   </section>
@@ -39,9 +45,12 @@ export default {
       mode: 'login',
       loading: false,
       error: '',
+      showPassword: false,
+      showConfirmPassword: false,
       form: {
-        username: 'admin',
-        password: '123456',
+        username: '',
+        password: '',
+        confirmPassword: '',
         nickname: '',
         phone: ''
       }
@@ -55,15 +64,20 @@ export default {
   methods: {
     async submit () {
       this.error = ''
+      if (this.mode === 'register' && this.form.password !== this.form.confirmPassword) {
+        this.error = '两次输入的密码不一致'
+        return
+      }
       this.loading = true
       try {
         if (this.mode === 'register') {
-          await register(this.form)
+          const { confirmPassword, ...registerForm } = this.form
+          await register(registerForm)
         }
         const data = await login({ username: this.form.username, password: this.form.password })
         localStorage.setItem('token', data.token)
         localStorage.setItem('user', JSON.stringify(data.user))
-        this.$router.push('/')
+        this.$router.push('/market')
       } catch (e) {
         this.error = e.message
       } finally {
@@ -137,6 +151,27 @@ export default {
 
 .login-tabs .btn {
   flex: 1;
+}
+
+.password-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.password-field input {
+  min-width: 0;
+}
+
+.toggle-btn {
+  min-height: 44px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 0 12px;
+  background: #ffffff;
+  color: #0066cc;
+  cursor: pointer;
 }
 
 .hint {

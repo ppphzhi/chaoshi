@@ -5,7 +5,7 @@
         <h1 class="subbar-title">商品市场</h1>
         <div class="subbar-actions">
           <button class="link hide-mobile" @click="search">刷新</button>
-          <router-link class="btn" to="/publish">发布</router-link>
+          <router-link class="btn" to="/publish">发布商品</router-link>
         </div>
       </div>
     </div>
@@ -13,9 +13,9 @@
     <section class="tile parchment">
       <div class="tile-inner hero">
         <div>
-          <p class="eyebrow">Second-hand for campus</p>
-          <h2 class="hero-title">把闲置物品放回流动里。</h2>
-          <p class="lead">支持分类、关键词、价格、新旧程度和排序筛选，适配电脑端与手机端浏览。</p>
+          <p class="eyebrow">校园闲置交易</p>
+          <h2 class="hero-title">快速找到合适的闲置商品</h2>
+          <p class="lead">可以按分类、关键词、价格、新旧程度和排序筛选，快速找到合适商品。</p>
           <div class="search-panel">
             <input v-model.trim="query.keyword" placeholder="搜索商品名称或描述" @keyup.enter="search">
             <select v-model="query.categoryId">
@@ -45,7 +45,7 @@
           </div>
         </div>
         <div class="hero-visual">
-          <img src="https://dummyimage.com/900x675/fafafc/1d1d1f&text=Campus+Market" alt="">
+          <img :src="image('showcase/book-stack.png')" alt="">
         </div>
       </div>
     </section>
@@ -57,14 +57,14 @@
         <div v-else-if="!products.length" class="empty">暂无符合条件的商品</div>
         <div v-else class="utility-grid">
           <article v-for="item in products" :key="item.id" class="product-card">
-            <img class="cover product-shadow" :src="image(item.imageUrl)" alt="">
+            <img class="cover product-shadow" :src="image(item.imageUrl)" alt="" @error="fallbackImage">
             <div>
               <h3 class="card-title">{{ item.title }}</h3>
-              <p class="card-meta">{{ item.categoryName || '未分类' }} · {{ item.quality || '成色未填' }} · {{ item.sellerName || '匿名卖家' }}</p>
-              <p class="card-desc">{{ item.description || '卖家还没有填写商品描述。' }}</p>
+              <p class="card-meta">{{ item.categoryName || '未分类' }} · {{ item.quality || '成色未知' }} · {{ item.sellerName || '匿名卖家' }}</p>
+              <p class="card-desc">{{ item.description || '卖家尚未填写商品描述。' }}</p>
             </div>
             <div class="card-bottom">
-              <span class="price">￥{{ item.price }}</span>
+              <span class="price">{{ formatMoney(item.price) }}</span>
               <button class="link" @click="openDetail(item)">查看详情</button>
             </div>
           </article>
@@ -81,22 +81,42 @@
       <div class="modal">
         <div class="modal-body detail-layout">
           <div class="product-visual">
-            <img :src="image(detail.imageUrl)" alt="">
+            <img :src="image(detail.imageUrl)" alt="" @error="fallbackImage">
           </div>
           <div>
             <p class="eyebrow">{{ detail.categoryName }} · {{ detail.sellerName }}</p>
             <h2 class="section-title">{{ detail.title }}</h2>
-            <p class="lead">￥{{ detail.price }}</p>
-            <p class="body-copy">{{ detail.description || '暂无描述' }}</p>
-            <p class="card-meta">成色：{{ detail.quality || '-' }} · 原价：￥{{ detail.originalPrice || '-' }}</p>
+            <p class="lead">{{ formatMoney(detail.price) }}</p>
+            <p class="body-copy">{{ detail.description || '暂无商品描述。' }}</p>
+            <p class="card-meta">成色：{{ detail.quality || '-' }} · 原价：¥{{ detail.originalPrice || '-' }}</p>
             <p class="card-meta">地点：{{ detail.tradePlace || '-' }} · 方式：{{ detail.tradeMethod || '线下当面交易' }}</p>
             <div class="cta-row">
               <button class="btn" @click="buy(detail.id)">预定商品</button>
-              <button class="btn secondary" @click="fav(detail.id)">收藏</button>
-              <button class="btn secondary" @click="report(detail)">举报</button>
+              <button class="btn secondary" @click="toggleFavorite(detail)">{{ detail.isFavorite ? '取消收藏' : '收藏' }}</button>
+              <button class="btn secondary" @click="openReport(detail)">举报</button>
               <button class="link" @click="detail=null">关闭</button>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="reporting" class="modal-mask" @click.self="reporting=null">
+      <div class="modal">
+        <div class="modal-body">
+          <p class="eyebrow">举报商品</p>
+          <h2 class="section-title">举报商品</h2>
+          <p class="card-meta">{{ reporting.title }}</p>
+          <form class="form" @submit.prevent="submitReport">
+            <select v-model="reportForm.type" required>
+              <option v-for="option in reportTypes" :key="option" :value="option">{{ option }}</option>
+            </select>
+            <textarea v-model.trim="reportForm.content" placeholder="请说明举报原因和具体情况" required></textarea>
+            <div class="cta-row">
+              <button class="btn" type="submit">提交举报</button>
+              <button class="btn secondary" type="button" @click="reporting=null">取消</button>
+            </div>
+          </form>
         </div>
       </div>
     </div>
@@ -106,7 +126,9 @@
 </template>
 
 <script>
-import { addFavorite, createOrder, createReport, listCategories, listProducts, productDetail, signImage } from '../api'
+import { addFavorite, createOrder, createReport, listCategories, listFavorites, listProducts, productDetail, removeFavorite, signImage } from '../api'
+import { API_ORIGIN } from '../api/request'
+import { applyImageFallback, formatMoney, normalizeImageKey, PREVIEW_IMAGE_FALLBACK, resolveImageUrl } from '../utils/display'
 
 export default {
   data () {
@@ -116,7 +138,11 @@ export default {
       total: 0,
       loading: false,
       detail: null,
+      reporting: null,
       signedImages: {},
+      favoriteIds: [],
+      reportForm: { type: '违规商品', content: '' },
+      reportTypes: ['违规商品', '虚假信息', '价格异常', '联系骚扰', '其他问题'],
       toast: { text: '', type: 'success' },
       query: {
         keyword: '',
@@ -133,6 +159,9 @@ export default {
     }
   },
   computed: {
+    loggedIn () {
+      return Boolean(localStorage.getItem('token'))
+    },
     totalPage () {
       return Math.max(1, Math.ceil(this.total / this.query.size))
     }
@@ -141,9 +170,33 @@ export default {
     this.init()
   },
   methods: {
+    formatMoney,
+    fallbackImage (event) {
+      applyImageFallback(event)
+    },
     async init () {
-      this.categories = await listCategories()
+      try {
+        this.categories = await listCategories()
+      } catch (e) {
+        this.categories = []
+        this.notice('分类加载失败，页面仍可继续浏览', 'error')
+      }
+      this.ensureImage('showcase/book-stack.png')
+      if (this.loggedIn) {
+        await this.loadFavoriteIds()
+      } else {
+        this.favoriteIds = []
+      }
       await this.load()
+    },
+    async loadFavoriteIds () {
+      try {
+        const favorites = await listFavorites()
+        this.favoriteIds = (favorites || []).map(item => item.id)
+        if (this.detail) this.$set(this.detail, 'isFavorite', this.favoriteIds.includes(this.detail.id))
+      } catch (e) {
+        this.favoriteIds = []
+      }
     },
     async search () {
       this.query.page = 1
@@ -177,30 +230,42 @@ export default {
     async openDetail (item) {
       try {
         this.detail = await productDetail(item.id)
+        this.$set(this.detail, 'isFavorite', this.favoriteIds.includes(this.detail.id))
         this.ensureImage(this.detail.imageUrl)
       } catch (e) {
         this.notice(e.message, 'error')
       }
     },
     image (url) {
-      if (!url) return 'https://dummyimage.com/700x700/f5f5f7/1d1d1f&text=Item'
-      if (url.startsWith('http')) return url
-      if (url.startsWith('/uploads/')) return `http://localhost:8080${url}`
-      return this.signedImages[url] || 'https://dummyimage.com/700x700/f5f5f7/1d1d1f&text=Loading'
+      return resolveImageUrl(url, PREVIEW_IMAGE_FALLBACK)
     },
     async ensureImage (objectName) {
-      if (!objectName || objectName.startsWith('http') || objectName.startsWith('/uploads/') || this.signedImages[objectName]) return
+      const key = normalizeImageKey(objectName)
+      if (!key || this.signedImages[key]) return
       try {
-        const url = await signImage(objectName)
-        this.$set(this.signedImages, objectName, url.startsWith('/') ? `http://localhost:8080${url}` : url)
+        const url = await signImage(key)
+        this.$set(this.signedImages, key, url.startsWith('/') ? API_ORIGIN + url : url)
       } catch (e) {
-        this.$set(this.signedImages, objectName, 'https://dummyimage.com/700x700/f5f5f7/1d1d1f&text=Image')
+        this.$set(this.signedImages, key, '')
       }
     },
-    async fav (id) {
+    async toggleFavorite (item) {
+      if (!this.loggedIn) {
+        this.notice('请先登录后再收藏', 'error')
+        return
+      }
       try {
-        await addFavorite(id)
-        this.notice('收藏成功')
+        if (item.isFavorite) {
+          await removeFavorite(item.id)
+          this.$set(item, 'isFavorite', false)
+          this.favoriteIds = this.favoriteIds.filter(id => id !== item.id)
+          this.notice('已取消收藏')
+        } else {
+          await addFavorite(item.id)
+          this.$set(item, 'isFavorite', true)
+          if (!this.favoriteIds.includes(item.id)) this.favoriteIds = this.favoriteIds.concat(item.id)
+          this.notice('收藏成功')
+        }
       } catch (e) {
         this.notice(e.message, 'error')
       }
@@ -208,17 +273,27 @@ export default {
     async buy (id) {
       try {
         await createOrder(id)
-        this.notice('预定成功，请线下当面交易后确认完成')
+        this.notice('预定成功，请线下当面交易后确认')
         this.detail = null
         await this.load()
       } catch (e) {
         this.notice(e.message, 'error')
       }
     },
-    async report (item) {
+    openReport (item) {
+      this.reporting = { ...item }
+      this.reportForm = { type: '违规商品', content: '' }
+    },
+    async submitReport () {
       try {
-        await createReport({ targetId: item.id, targetType: 'PRODUCT', type: '违规商品', content: '用户在商品详情页发起举报' })
+        await createReport({
+          targetId: this.reporting.id,
+          targetType: 'PRODUCT',
+          type: this.reportForm.type,
+          content: this.reportForm.content
+        })
         this.notice('举报已提交')
+        this.reporting = null
       } catch (e) {
         this.notice(e.message, 'error')
       }
