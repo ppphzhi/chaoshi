@@ -4,8 +4,10 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
+import java.util.List;
 
 public class LoginUser implements UserDetails {
     private final User user;
@@ -20,7 +22,20 @@ public class LoginUser implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return Collections.singletonList(new SimpleGrantedAuthority(user.getRole()));
+        List<String> authorities = new ArrayList<>();
+        authorities.add(user.getRole());
+        if ("ROLE_ADMIN".equals(user.getRole()) || "ROLE_SUPER_ADMIN".equals(user.getRole())) {
+            authorities.addAll(Arrays.asList(
+                    "ADMIN_STATS_VIEW",
+                    "ADMIN_PRODUCT_MANAGE",
+                    "ADMIN_USER_MANAGE",
+                    "ADMIN_ORDER_MANAGE",
+                    "ADMIN_REPORT_MANAGE",
+                    "ADMIN_CATEGORY_MANAGE",
+                    "ADMIN_CONTENT_MANAGE"
+            ));
+        }
+        return authorities.stream().map(SimpleGrantedAuthority::new).collect(java.util.stream.Collectors.toList());
     }
 
     @Override

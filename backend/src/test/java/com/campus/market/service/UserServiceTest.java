@@ -62,6 +62,7 @@ class UserServiceTest {
     @Test
     void blackBox_registerNewUserReturnsSanitizedUser() {
         User user = user(null, "alice", "plain-secret", null, true);
+        user.setNickname("Alice");
         when(userMapper.findByUsername("alice")).thenReturn(null);
         when(passwordEncoder.encode("plain-secret")).thenReturn("encoded-secret");
         doAnswer(invocation -> {
@@ -84,10 +85,24 @@ class UserServiceTest {
         User existing = user(1L, "alice", "encoded", "ROLE_USER", true);
         when(userMapper.findByUsername("alice")).thenReturn(existing);
 
-        assertThrows(BusinessException.class, () -> userService.register(user(null, "alice", "plain-secret", null, true)));
+        User user = user(null, "alice", "plain-secret", null, true);
+        user.setNickname("Alice");
+
+        assertThrows(BusinessException.class, () -> userService.register(user));
 
         verify(passwordEncoder, never()).encode(anyString());
         verify(userMapper, never()).insert(any(User.class));
+    }
+
+    @Test
+    void whiteBox_registerRejectsBlankFieldsBeforeMapperLookup() {
+        User user = user(null, " ", "", null, true);
+        user.setNickname(" ");
+
+        assertThrows(BusinessException.class, () -> userService.register(user));
+
+        verify(userMapper, never()).findByUsername(anyString());
+        verify(passwordEncoder, never()).encode(anyString());
     }
 
     @Test
@@ -128,6 +143,30 @@ class UserServiceTest {
         userService.submitVerify(user);
 
         verify(userMapper).submitVerify(user);
+    }
+
+    @Test
+    void whiteBox_updateVerifyRejectsUnknownStatusBeforeMapperUpdate() {
+        assertThrows(BusinessException.class, () -> userService.updateVerify(1L, "WAITING"));
+
+        verify(userMapper, never()).updateVerify(any(Long.class), anyString());
+    }
+
+    @Test
+    void whiteBox_updateRoleRejectsUnknownRoleBeforeMapperUpdate() {
+        assertThrows(BusinessException.class, () -> userService.updateRole(1L, "ROLE_GUEST"));
+
+        verify(userMapper, never()).updateRole(any(Long.class), anyString());
+    }
+
+    @Test
+    void whiteBox_updateProfileRejectsBlankNicknameBeforeMapperUpdate() {
+        User user = user(1L, "alice", null, "ROLE_USER", true);
+        user.setNickname(" ");
+
+        assertThrows(BusinessException.class, () -> userService.updateProfile(user));
+
+        verify(userMapper, never()).updateProfile(any(User.class));
     }
 
     @Test

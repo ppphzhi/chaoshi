@@ -26,6 +26,11 @@ public class OrderController extends BaseController {
         return RespBean.ok("查询成功", orderService.mine(currentUser().getId()));
     }
 
+    @GetMapping("/{id}")
+    public RespBean<TradeOrder> detail(@PathVariable Long id) {
+        return RespBean.ok("查询成功", orderService.getForUser(id, currentUser().getId()));
+    }
+
     @PutMapping("/{id}/complete")
     public RespBean<Void> complete(@PathVariable Long id) {
         orderService.complete(id, currentUser().getId());

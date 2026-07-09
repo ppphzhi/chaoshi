@@ -2,6 +2,7 @@ package com.campus.market.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 @Component
 @ConfigurationProperties(prefix = "app.oss")
@@ -25,4 +26,11 @@ public class OssProperties {
     public void setAccessKeySecret(String accessKeySecret) { this.accessKeySecret = accessKeySecret; }
     public Long getSignedUrlExpireSeconds() { return signedUrlExpireSeconds; }
     public void setSignedUrlExpireSeconds(Long signedUrlExpireSeconds) { this.signedUrlExpireSeconds = signedUrlExpireSeconds; }
+
+    public boolean isReady() {
+        return StringUtils.hasText(endpoint)
+                && StringUtils.hasText(bucketName)
+                && StringUtils.hasText(accessKeyId)
+                && StringUtils.hasText(accessKeySecret);
+    }
 }

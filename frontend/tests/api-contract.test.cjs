@@ -83,6 +83,7 @@ test('contract includes authenticated profile, order, report and review flows', 
     'PUT /users/me',
     'POST /users/verify',
     'POST /orders/{param}',
+    'GET /orders/{param}',
     'PUT /orders/{param}/complete',
     'PUT /orders/{param}/cancel',
     'POST /reports',
@@ -92,4 +93,13 @@ test('contract includes authenticated profile, order, report and review flows', 
   ]) {
     assert.ok(frontend.has(endpoint), `missing frontend wrapper for ${endpoint}`)
   }
+})
+
+test('static showcase assets bypass the backend image redirect', () => {
+  const display = fs.readFileSync(path.join(frontendRoot, 'src', 'utils', 'display.js'), 'utf8')
+
+  assert.match(display, /if \(value\.startsWith\('showcase\/'\)\) return `\/\$\{value\}`/)
+  assert.match(display, /if \(value\.startsWith\('student\/'\)\) return `\$\{API_ORIGIN\}\/images\/view\?objectName=\$\{encodeURIComponent\(value\)\}`/)
+  assert.match(display, /if \(value\.startsWith\('\/uploads\/'\)\) return `\$\{API_ORIGIN\}\/images\/view\?objectName=\$\{encodeURIComponent\(value\.slice\('\/uploads\/'\.length\)\)\}`/)
+  assert.match(display, /if \(url\.pathname === '\/images\/view'\) \{\s*const objectName = url\.searchParams\.get\('objectName'\) \|\| ''\s*if \(objectName\.startsWith\('showcase\/'\)\) return `\/\$\{objectName\}`\s*if \(objectName\.startsWith\('student\/'\)\) return `\$\{API_ORIGIN\}\/images\/view\?objectName=\$\{encodeURIComponent\(objectName\)\}`/s)
 })

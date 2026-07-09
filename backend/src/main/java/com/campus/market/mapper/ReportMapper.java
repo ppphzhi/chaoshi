@@ -16,6 +16,9 @@ public interface ReportMapper {
     @Select("select r.*,u.nickname reporter_name from report r left join user u on r.user_id=u.id order by r.create_time desc")
     List<Report> all();
 
+    @Select("select * from report where id=#{id}")
+    Report findById(@Param("id") Long id);
+
     @Update("update report set status=#{status},result=#{result} where id=#{id}")
     int handle(@Param("id") Long id, @Param("status") String status, @Param("result") String result);
 }

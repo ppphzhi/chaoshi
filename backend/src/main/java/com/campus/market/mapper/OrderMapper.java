@@ -15,6 +15,9 @@ public interface OrderMapper {
     @Select("select * from trade_order where id=#{id} for update")
     TradeOrder lockById(@Param("id") Long id);
 
+    @Select("select o.*,p.title product_title,b.nickname buyer_name,s.nickname seller_name from trade_order o left join product p on o.product_id=p.id left join user b on o.buyer_id=b.id left join user s on o.seller_id=s.id where o.id=#{id}")
+    TradeOrder findById(@Param("id") Long id);
+
     @Select("select o.*,p.title product_title,b.nickname buyer_name,s.nickname seller_name from trade_order o left join product p on o.product_id=p.id left join user b on o.buyer_id=b.id left join user s on o.seller_id=s.id where o.buyer_id=#{userId} or o.seller_id=#{userId} order by o.create_time desc")
     List<TradeOrder> listMine(@Param("userId") Long userId);
 

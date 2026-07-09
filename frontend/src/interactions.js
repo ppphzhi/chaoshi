@@ -61,10 +61,8 @@ function onPointerMove (event) {
 
   const target = nearestClickable(event.target)
   if (target !== state.hoverTarget) {
-    if (state.hoverTarget) state.hoverTarget.classList.remove('is-magnetic')
     state.hoverTarget = target
     document.body.classList.toggle('is-hovering-interactive', Boolean(target))
-    if (target) target.classList.add('is-magnetic')
   }
 }
 
@@ -85,16 +83,6 @@ function onPointerDown (event) {
   setTimeout(() => ripple.remove(), 640)
   setTimeout(() => button.classList.remove('is-pressing'), 360)
 
-  const deletable = button.classList.contains('motion-delete') || button.dataset.motion === 'delete'
-  if (deletable) {
-    const item = button.closest('article, tr, .thumb')
-    if (item) {
-      item.classList.remove('is-deleting')
-      void item.offsetWidth
-      item.classList.add('is-deleting')
-      setTimeout(() => item.classList.remove('is-deleting'), 620)
-    }
-  }
 }
 
 function updateCursor () {
@@ -102,15 +90,8 @@ function updateCursor () {
   const ring = document.querySelector('.cursor-ring')
   if (!dot || !ring) return
 
-  let targetX = state.cursor.x
-  let targetY = state.cursor.y
-  if (state.hoverTarget && state.hoverTarget.isConnected) {
-    const rect = state.hoverTarget.getBoundingClientRect()
-    const centerX = rect.left + rect.width / 2
-    const centerY = rect.top + rect.height / 2
-    targetX = state.cursor.x + (centerX - state.cursor.x) * 0.34
-    targetY = state.cursor.y + (centerY - state.cursor.y) * 0.34
-  }
+  const targetX = state.cursor.x
+  const targetY = state.cursor.y
 
   state.ring.x += (targetX - state.ring.x) * 0.18
   state.ring.y += (targetY - state.ring.y) * 0.18

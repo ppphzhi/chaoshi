@@ -6,6 +6,7 @@ import com.campus.market.model.PageResult;
 import com.campus.market.model.Product;
 import com.campus.market.model.User;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -38,6 +39,7 @@ public class ProductService {
 
     public Product create(Product product, User user) {
         assertVerified(user);
+        validateProduct(product);
         product.setUserId(user.getId());
         if (product.getImageUrl() == null || product.getImageUrl().isEmpty()) {
             product.setImageUrl(firstImage(product.getImageUrls()));
@@ -48,6 +50,7 @@ public class ProductService {
 
     public void update(Product product, User user) {
         assertVerified(user);
+        validateProduct(product);
         product.setUserId(user.getId());
         if (product.getImageUrl() == null || product.getImageUrl().isEmpty()) {
             product.setImageUrl(firstImage(product.getImageUrls()));
@@ -58,18 +61,26 @@ public class ProductService {
     }
 
     public void changeOwnerStatus(Long id, Long userId, String status) {
+        validateStatus(status);
         if (productMapper.updateStatusByOwner(id, userId, status) == 0) {
             throw new BusinessException("商品不存在、已售出或无权限操作");
         }
     }
 
     public void adminChangeStatus(Long id, String status) {
+        validateStatus(status);
         if (productMapper.updateStatus(id, status) == 0) {
             throw new BusinessException("商品不存在");
         }
     }
 
     public void audit(Long id, Boolean pass, String reason) {
+        if (pass == null) {
+            throw new BusinessException("请提供审核结果");
+        }
+        if (!Boolean.TRUE.equals(pass) && !StringUtils.hasText(reason)) {
+            throw new BusinessException("请填写驳回原因");
+        }
         String auditStatus = Boolean.TRUE.equals(pass) ? "APPROVED" : "REJECTED";
         String status = Boolean.TRUE.equals(pass) ? "ON_SALE" : "REJECTED";
         productMapper.audit(id, auditStatus, status, reason);
@@ -88,6 +99,21 @@ public class ProductService {
     private void assertVerified(User user) {
         if (!"APPROVED".equals(user.getVerifyStatus()) && !"ROLE_ADMIN".equals(user.getRole()) && !"ROLE_SUPER_ADMIN".equals(user.getRole())) {
             throw new BusinessException("实名认证审核通过后才可发布或交易");
+        }
+    }
+
+    private void validateProduct(Product product) {
+        if (product == null
+                || product.getCategoryId() == null
+                || !StringUtils.hasText(product.getTitle())
+                || product.getPrice() == null) {
+            throw new BusinessException("请填写完整的商品信息");
+        }
+    }
+
+    private void validateStatus(String status) {
+        if (!"ON_SALE".equals(status) && !"OFF_SALE".equals(status)) {
+            throw new BusinessException("商品状态不合法");
         }
     }
 

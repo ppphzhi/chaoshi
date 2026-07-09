@@ -74,6 +74,38 @@ class OrderServiceTest {
     }
 
     @Test
+    void whiteBox_completeRejectsAlreadyFinishedOrderBeforeAnyUpdate() {
+        TradeOrder order = order(100L, 10L, 2L, 1L, "DONE");
+        when(orderMapper.lockById(100L)).thenReturn(order);
+
+        assertThrows(BusinessException.class, () -> orderService.complete(100L, 2L));
+
+        verify(orderMapper).lockById(100L);
+        verify(orderMapper, never()).updateStatus(100L, "DONE", null);
+        verifyNoInteractions(productMapper);
+    }
+
+    @Test
+    void whiteBox_cancelRejectsAlreadyCancelledOrderBeforeAnyUpdate() {
+        TradeOrder order = order(100L, 10L, 2L, 1L, "CANCELLED");
+        when(orderMapper.lockById(100L)).thenReturn(order);
+
+        assertThrows(BusinessException.class, () -> orderService.cancel(100L, 2L, "again"));
+
+        verify(orderMapper).lockById(100L);
+        verify(orderMapper, never()).updateStatus(100L, "CANCELLED", "again");
+        verifyNoInteractions(productMapper);
+    }
+
+    @Test
+    void blackBox_getForUserReturnsParticipantOrder() {
+        TradeOrder order = order(100L, 10L, 2L, 1L, "PENDING_CONFIRM");
+        when(orderMapper.findById(100L)).thenReturn(order);
+
+        assertEquals(order, orderService.getForUser(100L, 2L));
+    }
+
+    @Test
     void whiteBox_createRejectsUnverifiedBuyerBeforeLockingProduct() {
         User buyer = user(2L, "PENDING", "ROLE_USER");
 
@@ -118,6 +150,14 @@ class OrderServiceTest {
         verify(orderMapper).lockById(100L);
         verify(orderMapper, never()).updateStatus(100L, "DONE", null);
         verifyNoInteractions(productMapper);
+    }
+
+    @Test
+    void whiteBox_getForUserRejectsNonParticipant() {
+        TradeOrder order = order(100L, 10L, 2L, 1L, "PENDING_CONFIRM");
+        when(orderMapper.findById(100L)).thenReturn(order);
+
+        assertThrows(BusinessException.class, () -> orderService.getForUser(100L, 99L));
     }
 
     @Test

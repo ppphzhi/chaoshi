@@ -26,45 +26,45 @@ public class ProductController extends BaseController {
 
     @GetMapping
     public RespBean<PageResult<Product>> page(String keyword, Long categoryId, String status, String auditStatus, String quality, BigDecimal minPrice, BigDecimal maxPrice, String sort, Integer page, Integer size) {
-        return RespBean.ok("查询成功", productService.page(keyword, categoryId, status, auditStatus, quality, minPrice, maxPrice, sort, page, size));
+        return RespBean.ok("鏌ヨ鎴愬姛", productService.page(keyword, categoryId, status, auditStatus, quality, minPrice, maxPrice, sort, page, size));
     }
 
     @GetMapping("/{id}")
     public RespBean<Product> detail(@PathVariable Long id) {
-        return RespBean.ok("查询成功", productService.get(id));
+        return RespBean.ok("鏌ヨ鎴愬姛", productService.get(id));
     }
 
     @GetMapping("/mine")
     public RespBean<List<Product>> mine() {
-        return RespBean.ok("查询成功", productService.mine(currentUser().getId()));
+        return RespBean.ok("鏌ヨ鎴愬姛", productService.mine(currentUser().getId()));
     }
 
     @PostMapping
     public RespBean<Product> create(@RequestBody Product product) {
-        return RespBean.ok("发布成功，等待管理员审核", productService.create(product, currentUser()));
+        return RespBean.ok("鍙戝竷鎴愬姛锛岀瓑寰呯鐞嗗憳瀹℃牳", productService.create(product, currentUser()));
     }
 
     @PutMapping("/{id}")
     public RespBean<Void> update(@PathVariable Long id, @RequestBody Product product) {
         product.setId(id);
         productService.update(product, currentUser());
-        return RespBean.ok("修改成功，等待管理员重新审核");
+        return RespBean.ok("淇敼鎴愬姛锛岀瓑寰呯鐞嗗憳閲嶆柊瀹℃牳");
     }
 
     @PutMapping("/{id}/status")
     public RespBean<Void> changeStatus(@PathVariable Long id, @RequestParam String status) {
         productService.changeOwnerStatus(id, currentUser().getId(), status);
-        return RespBean.ok("操作成功");
+        return RespBean.ok("鎿嶄綔鎴愬姛");
     }
 
     @DeleteMapping("/{id}")
     public RespBean<Void> delete(@PathVariable Long id) {
         productService.delete(id, currentUser().getId());
-        return RespBean.ok("删除成功");
+        return RespBean.ok("鍒犻櫎鎴愬姛");
     }
 
     @PostMapping("/upload")
-    public RespBean<ImageUploadResult> upload(@RequestParam("file") MultipartFile file, @RequestParam(required = false) Long goodsId) throws IOException {
-        return RespBean.ok("上传成功", imageStorageService.upload(file, currentUser(), "goods", goodsId, null));
+    public RespBean<ImageUploadResult> upload(@RequestParam(value = "file", required = false) MultipartFile file, @RequestParam(required = false) Long goodsId) throws IOException {
+        return RespBean.ok("涓婁紶鎴愬姛", imageStorageService.upload(file, currentUser(), "goods", goodsId, null));
     }
 }

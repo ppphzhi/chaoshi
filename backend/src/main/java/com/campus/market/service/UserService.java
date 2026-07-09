@@ -9,6 +9,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 
@@ -32,6 +33,7 @@ public class UserService implements UserDetailsService {
     }
 
     public User register(User user) {
+        validateRegistration(user);
         if (userMapper.findByUsername(user.getUsername()) != null) {
             throw new BusinessException("用户名已存在");
         }
@@ -52,6 +54,7 @@ public class UserService implements UserDetailsService {
     }
 
     public void updateProfile(User user) {
+        validateProfile(user);
         userMapper.updateProfile(user);
     }
 
@@ -69,6 +72,7 @@ public class UserService implements UserDetailsService {
     }
 
     public void updateVerify(Long id, String verifyStatus) {
+        validateVerifyStatus(verifyStatus);
         userMapper.updateVerify(id, verifyStatus);
     }
 
@@ -77,6 +81,34 @@ public class UserService implements UserDetailsService {
     }
 
     public void updateRole(Long id, String role) {
+        validateRole(role);
         userMapper.updateRole(id, role);
+    }
+
+    private void validateRegistration(User user) {
+        if (user == null
+                || !StringUtils.hasText(user.getUsername())
+                || !StringUtils.hasText(user.getPassword())
+                || !StringUtils.hasText(user.getNickname())) {
+            throw new BusinessException("请填写完整的注册信息");
+        }
+    }
+
+    private void validateProfile(User user) {
+        if (user == null || !StringUtils.hasText(user.getNickname())) {
+            throw new BusinessException("请填写昵称");
+        }
+    }
+
+    private void validateVerifyStatus(String verifyStatus) {
+        if (!"APPROVED".equals(verifyStatus) && !"REJECTED".equals(verifyStatus)) {
+            throw new BusinessException("认证状态不合法");
+        }
+    }
+
+    private void validateRole(String role) {
+        if (!"ROLE_USER".equals(role) && !"ROLE_ADMIN".equals(role) && !"ROLE_SUPER_ADMIN".equals(role)) {
+            throw new BusinessException("角色不合法");
+        }
     }
 }

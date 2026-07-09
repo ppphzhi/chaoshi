@@ -4,9 +4,14 @@ backend/src/main/resources/application-local.yml
 frontend/node_modules/
 frontend/dist/
 frontend/.npm-cache/
+.pnpm-store/
+.agent-browser-chrome/
 .agents/
 .npm-cache/
 skills-lock.json
 *.log
+agent-browser-*.png
+~$*.docx
 .idea/
 .vscode/
+backend/.env
